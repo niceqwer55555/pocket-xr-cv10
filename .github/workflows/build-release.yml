@@ -1,0 +1,70 @@
+name: Build CV10 APK (Android 11+)
+
+# Manually triggered: each run builds a CV10 APK and publishes it under a
+# timestamp-named tag/release. minSdk is 30 (Android 11), so the APK runs on
+# Android 11 and newer devices.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # create the timestamp tag + release, and upload the APK
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # platform-tools only: setup-android's default also requests the retired
+      # "tools" package, which today's sdkmanager no longer ships.
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: NDK and CMake
+        run: sdkmanager "ndk;27.0.12077973" "cmake;3.22.1"
+
+      # Keep in sync with distributionUrl in gradle/wrapper/gradle-wrapper.properties.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.8.2"
+
+      - name: Generate timestamp tag
+        id: stamp
+        run: |
+          TAG="cv10-$(TZ=Asia/Shanghai date +'%Y%m%d-%H%M%S')"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Release tag: $TAG"
+
+      # -Ppocketxr.cv10=true selects the HUAWEI VR Glass CV10 build
+      # (package org.cv10.pocketxr). Release is non-debuggable and debug-signed,
+      # so it installs over other Pocket XR builds.
+      - name: Build CV10 release APK
+        run: gradle -Ppocketxr.cv10=true :app:assembleRelease --no-daemon
+
+      - name: Stage APK
+        run: |
+          APK=$(find app/build/outputs/apk/release -name '*.apk' -type f | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "No APK found in app/build/outputs/apk/release" >&2
+            exit 1
+          fi
+          mkdir -p dist
+          cp "$APK" "dist/CV10-Spatial-Desk-${TAG}.apk"
+          echo "APK: $APK"
+          ls -lh "dist/CV10-Spatial-Desk-${TAG}.apk"
+
+      - name: Publish release and upload APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$TAG" "dist/CV10-Spatial-Desk-${TAG}.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "CV10 Spatial Desk $TAG" \
+            --notes "CV10 build for HUAWEI VR Glass CV10. Android 11+ (minSdk 30), arm64. Built from commit ${GITHUB_SHA}."
