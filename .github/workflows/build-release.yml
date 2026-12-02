@@ -1,8 +1,8 @@
-name: Build CV10 APK (Android 11+)
+name: Build CV10 APK (Android 10+)
 
 # Manually triggered: each run builds a CV10 APK and publishes it under a
-# timestamp-named tag/release. minSdk is 30 (Android 11), so the APK runs on
-# Android 11 and newer devices.
+# timestamp-named tag/release. minSdk is 29 (Android 10), so the APK runs on
+# Android 10 and newer devices (e.g. HUAWEI P30).
 on:
   workflow_dispatch:
 
@@ -67,4 +67,4 @@ jobs:
           gh release create "$TAG" "dist/CV10-Spatial-Desk-${TAG}.apk" \
             --repo "$GITHUB_REPOSITORY" \
             --title "CV10 Spatial Desk $TAG" \
-            --notes "CV10 build for HUAWEI VR Glass CV10. Android 11+ (minSdk 30), arm64. Built from commit ${GITHUB_SHA}."
+            --notes "CV10 build for HUAWEI VR Glass CV10. Android 10+ (minSdk 29), arm64. Built from commit ${GITHUB_SHA}."

@@ -29,7 +29,7 @@ android {
         manifestPlaceholders["runtimeEnabled"] = (!cv10).toString()
         manifestPlaceholders["cv10DirectSurface"] = cv10.toString()
         buildConfigField("boolean", "CV10", cv10.toString())
-        minSdk = 30
+        minSdk = 29
         targetSdk = 36
         versionCode = 219
         versionName = "1.6.33"
